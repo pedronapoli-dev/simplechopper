@@ -4,7 +4,7 @@ Comandos:
 - doctor   : verifica dependências de sistema e Python
 - chop     : fontes de áudio → 4 variantes de flip
 - analisar : BPM, downbeats e tom de um arquivo (opcional: stems), com cache
-- arranjar : manifesto → arranjo preliminar (M4)
+- arranjar : manifesto → arranjo preliminar (MIDI multitrack, lista de edição, plano)
 - escolher : registra a variante escolhida (calibra o termômetro)
 """
 
@@ -172,16 +172,46 @@ def chop(
 def arranjar(
     manifest: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     style: Annotated[str, typer.Option(help="Nome do style em config/styles/.")] = "rnb_classico",
+    saida: Annotated[Path, typer.Option(help="Pasta das execuções.")] = Path("runs"),
+    preview: Annotated[
+        bool, typer.Option(help="Renderizar as partes de áudio arranjadas e o preview.wav.")
+    ] = True,
 ) -> None:
-    """Manifesto → arranjo preliminar. (Implementação: M4; a validação já funciona.)"""
+    """Manifesto → arranjo preliminar em runs/<timestamp>/arranjo/."""
+    from simplechopper.arranjador.features import part_features
+    from simplechopper.arranjador.planner import plan, validate
+    from simplechopper.arranjador.render import render
+    from simplechopper.arranjador.styles import load_style
+
     try:
         m = Manifest.load(manifest)
     except ValidationError as e:
         typer.echo(f"Manifesto inválido:\n{e}")
         raise typer.Exit(code=1) from e
     typer.echo(f"Manifesto válido: {len(m.partes)} parte(s), {m.bpm} BPM, {m.tom}.")
-    typer.echo(f"Planner com style '{style}' ainda não implementado (M4).")
-    raise typer.Exit(code=2)
+    try:
+        st = load_style(style)
+    except (FileNotFoundError, ValidationError) as e:
+        typer.echo(f"Style inválido: {e}")
+        raise typer.Exit(code=1) from e
+
+    base = manifest.parent
+    feats = {p.nome: part_features(p, base, m.bpm, m.loop_compassos) for p in m.partes}
+    plano = plan(m, st, feats)
+    avisos = validate(plano, st)
+    faltando = [p.nome for p in m.partes if p.arquivo is None or not (base / p.arquivo).exists()]
+    if faltando:
+        avisos.append("sem arquivo (energia estimada pelo papel): " + ", ".join(faltando))
+    destino = saida / datetime.now().strftime("%Y%m%d-%H%M%S") / "arranjo"
+    k = 1
+    while destino.exists():
+        k += 1
+        destino = saida / (datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{k}") / "arranjo"
+    render(plano, m, base, destino, avisos, preview=preview)
+    typer.echo(f"Style {st.nome}: {len(plano.secoes)} seções, {plano.total_compassos} compassos.")
+    for a in avisos:
+        typer.echo(f"  aviso: {a}")
+    typer.echo(f"Saída: {destino}  (plano em {destino / 'plano.md'})")
 
 
 @app.command()

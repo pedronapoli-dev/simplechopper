@@ -93,9 +93,9 @@ def test_manifest_nomes_repetidos() -> None:
 
 def test_arranjar_valida_manifesto(tmp_path: Path) -> None:
     caminho = Manifest.model_validate(_manifesto_exemplo()).dump(tmp_path / "m.yaml")
-    r = runner.invoke(app, ["arranjar", str(caminho)])
+    r = runner.invoke(app, ["arranjar", str(caminho), "--saida", str(tmp_path / "runs")])
     assert "Manifesto válido" in r.output
-    assert r.exit_code == 2  # planner ainda não implementado
+    assert r.exit_code == 0, r.output  # manifesto à mão, sem arquivos, também funciona
 
 
 def test_escolher_grava_log(tmp_path: Path) -> None:

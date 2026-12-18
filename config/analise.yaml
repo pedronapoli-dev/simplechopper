@@ -18,6 +18,9 @@ tom:
 
 features:
   hop_length: 512             # hop dos features do librosa (croma, centroide, RMS)
+  # Limiar absoluto do pico de onset (envelope em dB, não normalizado). Com o envelope
+  # normalizado (padrão do librosa) um som sustentado vira "ataques" a cada oscilação mínima.
+  onset_delta: 1.0
 
 stems:
   # Demucs v4: https://github.com/adefossez/demucs

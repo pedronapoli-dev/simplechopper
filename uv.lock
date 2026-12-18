@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 resolution-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'darwin'",
@@ -1302,6 +1302,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyrubberband" },
     { name = "pyyaml" },
+    { name = "scipy" },
     { name = "soundfile" },
     { name = "typer" },
 ]
@@ -1340,6 +1341,7 @@ requires-dist = [
     { name = "pyrubberband", specifier = ">=0.4" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rotary-embedding-torch", marker = "extra == 'ml'" },
+    { name = "scipy", specifier = ">=1.11" },
     { name = "soundfile", specifier = ">=0.12" },
     { name = "soxr", marker = "extra == 'ml'" },
     { name = "torch", marker = "extra == 'ml'", specifier = ">=2.3" },

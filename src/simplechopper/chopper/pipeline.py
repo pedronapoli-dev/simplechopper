@@ -156,6 +156,8 @@ def run(
     if not anc.beats:
         raise ValueError("a âncora precisa ter beats detectáveis (ou informe --bpm)")
     tom_alvo, bpm_alvo = anc.tom, anc.bpm
+    if abs(bpm_alvo - round(bpm_alvo)) <= float(cfg["arredondar_bpm_tolerancia"]):
+        bpm_alvo = float(round(bpm_alvo))
 
     # 2–3. Stems e preparação (grade de cada fonte na métrica da âncora)
     fs: list[_Fonte] = []

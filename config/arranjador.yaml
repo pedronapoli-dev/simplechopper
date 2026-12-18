@@ -1,0 +1,67 @@
+# Arranjador (M4). Ver docs/contexto-arranjador.md, Módulo 1 ("A fórmula", "Operadores").
+
+# Operador por papel conforme a energia da seção (1–5). "_" vale para os demais papéis.
+operadores_por_energia:
+  1: {_: filtro_grave}
+  2: {fio_condutor: inteiro, fundacao: esparso, ritmo: esparso, pad: volume_baixo, _: inteiro}
+  3: {fio_condutor: inteiro, ritmo: esparso, fill: esparso, _: inteiro}
+  4: {_: inteiro}
+  5: {_: inteiro}
+
+# Seções com energia ≥ isto completam as vagas com as partes que sobraram (hook = tudo ligado)
+preencher_a_partir_da_energia: 5
+
+# Se um verso sair igual a um hook (poucas partes), o fio condutor do verso recebe isto
+diferenciar_verso: filtro_grave
+
+# Operadores só-MIDI viram isto nas partes de áudio
+fallback_audio:
+  esparso: volume_baixo
+  fundamentais: volume_baixo
+  stabs: volume_baixo
+
+# Sinal de transição no último compasso de cada seção (regra 5 da fórmula),
+# escolhido pela energia da próxima seção.
+transicao:
+  subida: corte        # pausa no último tempo antes de subir (ex.: verso → hook)
+  descida: reverse     # reverse do último compasso antes de descer
+  igual: stutter       # stutter no último tempo
+  # corte vale para todas as partes ativas; reverse e stutter só para estes papéis:
+  papeis: [fio_condutor]
+
+# Papéis que o style não usa são tratados como equivalentes
+equivalencias:
+  textura: pad
+  lead: fill
+
+# Peso de energia por parte (0–1) = média de intensidade e densidade
+energia:
+  rms_db_min: -40.0    # RMS médio (dBFS) que vale 0
+  rms_db_max: 0.0      # ... e que vale 1
+  ataques_por_tempo_max: 4.0   # densidade (onsets ou notas por tempo) que vale 1
+  padrao_por_papel:    # parte sem arquivo
+    fundacao: 0.7
+    ritmo: 0.6
+    fio_condutor: 0.5
+    pad: 0.3
+    fill: 0.4
+    lead: 0.6
+    textura: 0.3
+
+# Registro: grave < limite_grave ≤ médio < limite_agudo ≤ agudo
+registro:
+  audio_hz: {limite_grave: 500.0, limite_agudo: 2500.0}   # centroide espectral
+  midi_nota: {limite_grave: 48, limite_agudo: 72}         # nota média (C3, C5)
+
+operadores:
+  volume_baixo_db: -6.0
+  filtro_grave_hz: 800.0
+  filtro_ordem: 4
+  filtro_grave_velocity: 0.7      # no MIDI o filtro vira velocity × isto (+ nota de automação)
+  esparso_tempos: [0, 2]          # tempos do compasso que ficam no "esparso"
+  stabs_duracao_tempos: 0.5
+  tolerancia_tempos: 0.0625       # 1/16 de tempo para agrupar ataques
+  fade_ms: 3
+
+render:
+  pico_maximo: 0.89   # ≈ −1 dBFS no preview.wav

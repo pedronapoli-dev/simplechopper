@@ -87,7 +87,7 @@ uv run mypy src          # tipos
 
 ## Uso
 
-> `arranjar` é implementado no M4 (hoje só valida o manifesto). `doctor`, `analisar`, `chop` e `escolher` já funcionam.
+> Todos os comandos funcionam: `doctor`, `analisar`, `chop`, `escolher` e `arranjar`.
 
 ```bash
 # Análise de uma fonte: BPM, downbeats, tom (e stems com --stems). Fica em cache em .cache/
@@ -109,9 +109,28 @@ uv run simplechopper chop fontes/*.wav --no-stems --seed 3
 # Registrar a variante que você escolheu (calibra o termômetro)
 uv run simplechopper escolher runs/<timestamp> 2 --nota "pergunta e resposta ficou boa"
 
-# Arranjador: manifesto → arranjo preliminar
+# Arranjador: manifesto → arranjo preliminar em runs/<timestamp>/arranjo/
 uv run simplechopper arranjar runs/<timestamp>/variante_2/manifest.yaml --style rnb_classico
+#   arranjo.mid      trilhas das partes MIDI + marcadores de seção
+#   edicao_audio.md  lista de edição das partes de áudio (compassos, operador, transição)
+#   plano.md         seções × partes × operador + checagem da fórmula
+#   partes/*.wav, preview.wav   partes de áudio já arranjadas, para ouvir (--no-preview pula)
 ```
+
+Um manifesto escrito à mão também funciona (partes MIDI com `.mid` de um loop, partes de
+áudio com `.wav`; caminhos relativos ao manifesto). Partes sem arquivo entram no plano com
+energia estimada pelo papel.
+
+### Teste manual (M5)
+
+1. Coloque 2–3 samples liberados em `fontes/` (WAV de preferência).
+2. `uv run simplechopper chop fontes/a.wav fontes/b.wav --ancora fontes/a.wav --compassos 2`
+3. Abra `runs/<timestamp>/resumo.md`; ouça `variante_N/loop.wav`. No Ableton: arraste
+   `chops/*.wav` para um Drum Rack (na ordem, a partir de C1) e `pads.mid` para a trilha.
+4. Registre a melhor: `uv run simplechopper escolher runs/<timestamp> N --nota "por quê"`.
+5. `uv run simplechopper arranjar runs/<timestamp>/variante_N/manifest.yaml` e ouça
+   `arranjo/preview.wav`; monte no Live seguindo `edicao_audio.md` e `plano.md`.
+6. Se o tom/BPM detectado estiver errado: `--tom`, `--bpm`, `--fonte-tom NOME=Fm`, `--fonte-bpm NOME=90`.
 
 **Fontes:** coloque os samples em `fontes/`. Somente material liberado (royalty-free, Tracklib). Nenhum áudio vai para o Git.
 
@@ -124,7 +143,10 @@ simplechopper/
 ├─ CLAUDE.md                  # system design e instruções de construção
 ├─ docs/contexto-arranjador.md
 ├─ config/
+│  ├─ analise.yaml            # beats, tom, features, stems
 │  ├─ termometro.yaml         # pesos e limites do termômetro
+│  ├─ chopper.yaml            # candidatos, seleção, render
+│  ├─ arranjador.yaml         # operadores por energia, transições, energia das partes
 │  └─ styles/rnb_classico.yaml
 ├─ src/simplechopper/
 │  ├─ cli.py
@@ -145,7 +167,7 @@ simplechopper/
 - [x] **M1 — Análise**: BPM, downbeats, tom, croma; stems com cache
 - [x] **M2 — Termômetro**: 6 medidas, nota 0–100 com detalhamento
 - [x] **M3 — Chopper ponta a ponta**: âncora, candidatos, 4 moldes, render
-- [ ] **M4 — Arranjador**: features, style de R&B, operadores, planner, render
+- [x] **M4 — Arranjador**: features, style de R&B, operadores, planner, render
 - [ ] **M5 — Escuta real**: rodar com samples liberados; ≥ 1 em 4 variantes dá vontade de continuar no Ableton
 - [ ] Depois: Ableton MCP, demucs-mlx, integração com o Garimpo
 

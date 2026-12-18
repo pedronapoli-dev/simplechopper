@@ -142,6 +142,20 @@ def test_pipeline_gera_4_variantes_completas(fontes: dict[str, object]) -> None:
         assert 0 <= termo["nota"] <= 100
 
 
+def test_bpm_da_ancora_arredondado(fontes: dict[str, object]) -> None:
+    c = fontes["caminhos"]
+    assert isinstance(c, dict)
+    real = fontes["analyzer"]
+
+    def quase_82(p: Path) -> Analysis:
+        a = real(p)  # type: ignore[operator]
+        return Analysis(**{**a.to_dict(), "bpm": 82.03}) if p == c["rhodes"] else a
+
+    r = _run({**fontes, "analyzer": quase_82})
+    assert r.bpm == 82.0
+    assert Manifest.load(r.variantes[0].pasta / "manifest.yaml").bpm == 82.0
+
+
 def test_pipeline_deterministico(fontes: dict[str, object], tmp_path: Path) -> None:
     a = _run(fontes, seed=7)
     b = _run({**fontes, "saida": tmp_path / "outra"}, seed=7)

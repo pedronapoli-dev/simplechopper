@@ -199,11 +199,22 @@ def rms_por_tempo(
     return _sync_por_tempo(rms, beats, sr, hop)[0]
 
 
-def onsets(audio: np.ndarray, sr: int, hop_length: int | None = None) -> np.ndarray:
-    """Instantes dos ataques em segundos, via `librosa.onset.onset_detect`."""
+def onsets(
+    audio: np.ndarray, sr: int, hop_length: int | None = None, delta: float | None = None
+) -> np.ndarray:
+    """Instantes dos ataques em segundos, via `librosa.onset.onset_detect`.
+
+    O pico precisa passar a média local por `delta` (config `features.onset_delta`) no
+    envelope de onset sem normalização (`librosa.onset.onset_strength`, diferenças de
+    espectro log-mel): sons sustentados não geram ataques falsos e o limiar não depende do volume.
+    """
     hop = _hop(hop_length)
+    d = float(delta if delta is not None else load_config("analise")["features"]["onset_delta"])
+    env = librosa.onset.onset_strength(y=to_mono(audio), sr=sr, hop_length=hop)
     return np.asarray(
-        librosa.onset.onset_detect(y=to_mono(audio), sr=sr, hop_length=hop, units="time")
+        librosa.onset.onset_detect(
+            onset_envelope=env, sr=sr, hop_length=hop, units="time", normalize=False, delta=d
+        )
     )
 
 

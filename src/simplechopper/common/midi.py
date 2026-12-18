@@ -9,8 +9,10 @@ Referência: pretty_midi — https://craffel.github.io/pretty-midi/
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pretty_midi
 
 # Drum Rack do Ableton começa os pads em C1 (nota 36).
@@ -42,6 +44,64 @@ def write_pad_map(
             )
         )
     pm.instruments.append(inst)
+    caminho = Path(caminho)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    pm.write(str(caminho))
+    return caminho
+
+
+@dataclass(frozen=True)
+class Nota:
+    """Nota em TEMPOS (beats), independente do andamento."""
+
+    inicio: float
+    duracao: float
+    pitch: int
+    velocity: int
+
+
+def read_part(caminho: Path) -> tuple[list[Nota], float]:
+    """Lê todas as notas de um .mid (todas as trilhas) em tempos. Retorna (notas, bpm do arquivo).
+
+    A conversão segundos → tempos usa o primeiro andamento do arquivo (pretty_midi
+    `get_tempo_changes`); loops de parte têm andamento fixo.
+    """
+    pm = pretty_midi.PrettyMIDI(str(caminho))
+    _, tempos = pm.get_tempo_changes()
+    bpm = float(tempos[0]) if len(tempos) else 120.0
+    k = bpm / 60.0
+    notas = [
+        Nota(n.start * k, (n.end - n.start) * k, int(n.pitch), int(n.velocity))
+        for inst in pm.instruments
+        for n in inst.notes
+    ]
+    return sorted(notas, key=lambda n: (n.inicio, n.pitch)), bpm
+
+
+def write_tracks(
+    trilhas: dict[str, list[Nota]],
+    bpm: float,
+    caminho: Path,
+    marcadores: list[tuple[float, str]] | None = None,
+) -> Path:
+    """MIDI multitrack: uma trilha por parte (notas em tempos) + marcadores de texto
+    (`(tempo, rótulo)`) para as seções."""
+    pm = pretty_midi.PrettyMIDI(initial_tempo=float(bpm))
+    s = 60.0 / bpm
+    for nome, notas in trilhas.items():
+        inst = pretty_midi.Instrument(program=0, name=nome)
+        for n in notas:
+            inst.notes.append(
+                pretty_midi.Note(
+                    velocity=int(np.clip(n.velocity, 1, 127)),
+                    pitch=int(np.clip(n.pitch, 0, 127)),
+                    start=n.inicio * s,
+                    end=(n.inicio + n.duracao) * s,
+                )
+            )
+        pm.instruments.append(inst)
+    for tempo, rotulo in marcadores or []:
+        pm.text_events.append(pretty_midi.Text(rotulo, tempo * s))
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     pm.write(str(caminho))

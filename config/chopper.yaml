@@ -13,6 +13,10 @@ candidatos:
   max_oneshots: 16
   oneshot_max_tempos: 1       # um one-shot dura no máximo isto (até o próximo ataque)
 
+# BPM da âncora a até isto de um inteiro vira o inteiro (82,03 → 82). Os chops são sempre
+# esticados para a grade final, então arredondar não custa nada e o set do Ableton fica limpo.
+arredondar_bpm_tolerancia: 0.15
+
 selecao:
   # a terceira camada só entra se a nota cair no máximo isto (pontos de 0–100)
   tolerancia_terceira_camada: 5
