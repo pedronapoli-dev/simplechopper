@@ -75,7 +75,7 @@ def audio_part(
         if op is None:
             continue
         if op.operador not in cache:
-            cache[op.operador] = ops.apply_audio(op.operador, loop, sr, cfg)
+            cache[op.operador] = ops.apply_audio(op.operador, loop, sr, cfg, spt)
         variado = cache[op.operador]
         a = int(round(s.inicio * TEMPOS_POR_COMPASSO * spt))
         b = int(round(s.fim * TEMPOS_POR_COMPASSO * spt))
@@ -177,6 +177,12 @@ def write_edit_list(plano: Plano, caminho: Path, cfg: dict[str, Any]) -> Path:
                 extra = f" ({cfg['volume_baixo_db']:+g} dB)"
             elif op.operador == "filtro_grave":
                 extra = f" (passa-baixa em {cfg['filtro_grave_hz']:g} Hz, automação de filtro)"
+            elif op.operador == "fatiar":
+                letras = "".join(chr(65 + int(i)) for i in cfg["fatiar_padrao"])
+                extra = (
+                    f" (fatias de {cfg['fatiar_unidade_tempos']:g} tempo(s) na ordem {letras}"
+                    f" a cada {len(cfg['fatiar_padrao'])})"
+                )
             linha = (
                 f"- compassos {_compassos(s.inicio, s.fim)} ({s.nome}): loop ×{reps:g}, "
                 f"{det}{extra}"

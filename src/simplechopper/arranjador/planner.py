@@ -70,9 +70,17 @@ def _papel_efetivo(papel: Role, usados: set[Role], cfg: dict[str, Any]) -> Role:
     return Role(eq) if eq else papel
 
 
-def _operador(papel: Role, energia: int, tipo: PartType, cfg: dict[str, Any]) -> str:
+def _operador(
+    papel: Role,
+    energia: int,
+    tipo: PartType,
+    cfg: dict[str, Any],
+    da_secao: dict[Role, str] | None = None,
+) -> str:
+    """Operador da seção do style, se houver; senão o da tabela de energia. Operador só-MIDI
+    numa parte de áudio vira o `fallback_audio`."""
     tabela = cfg["operadores_por_energia"][energia]
-    nome = str(tabela.get(papel.value, tabela["_"]))
+    nome = (da_secao or {}).get(papel) or str(tabela.get(papel.value, tabela["_"]))
     if tipo is PartType.AUDIO and not check(nome).audio:
         nome = str(cfg["fallback_audio"][nome])
     return nome
@@ -111,7 +119,9 @@ def plan(
         escolhidas = (fios + resto)[:limite]
         sp = SecaoPlano(s.nome, s.tipo, inicio, s.compassos, s.energia)
         for p in escolhidas:
-            sp.partes[p.nome] = Operacao(_operador(papeis[p.nome], s.energia, p.tipo, c))
+            sp.partes[p.nome] = Operacao(
+                _operador(papeis[p.nome], s.energia, p.tipo, c, s.operadores)
+            )
         secoes.append(sp)
         inicio += s.compassos
 

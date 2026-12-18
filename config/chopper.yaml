@@ -4,6 +4,7 @@ loop:
   passos_por_compasso: 16     # grade de semicolcheias em 4/4
   tempos_por_compasso: 4      # o protótipo assume 4/4
   max_camadas: 3
+  compassos_validos: [1, 2, 4]  # divisores de 4: o loop cabe inteiro em seções de 4/8/12/16
 
 candidatos:
   tamanhos_compassos: [1, 2]  # frases de 1–2 compassos, sempre começando no downbeat

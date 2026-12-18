@@ -2,6 +2,7 @@
 # Referência estrutural: Intro – Verso – Hook – Verso – Hook – Ponte – Hook – Hook – Outro
 # (HipHopMakers, "Understanding Song Structure & Arrangements").
 # Energia de 1 a 5. Papéis = elementos instrumentais ativos (a voz do artista é o lead).
+# `operadores` (opcional) sobrescreve, na seção, o operador que a energia daria ao papel.
 
 nome: rnb_classico
 regras:
@@ -43,6 +44,7 @@ secoes:
     compassos: 8
     energia: 5
     papeis: [fio_condutor, fundacao, ritmo, fill]
+    operadores: {fill: oitava_acima}   # último hook sobe: a resposta uma oitava acima
   - nome: outro
     compassos: 8
     energia: 2

@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from simplechopper.chopper import molds, pipeline
+from simplechopper.chopper import thermometer as th
 from simplechopper.chopper.anchor import choose_anchor
 from simplechopper.chopper.candidates import build_grid
 from simplechopper.chopper.render import loop_samples
@@ -197,6 +198,26 @@ def test_escolher_copia_termometro(fontes: dict[str, object]) -> None:
     assert res.exit_code == 0
     linha = json.loads((r.pasta.parent / "choices.jsonl").read_text(encoding="utf-8").strip())
     assert linha["termometro"]["nota"] == round(r.variantes[2].termometro.nota, 1)
+    # todas as variantes entram no registro: a escolha só calibra comparada às outras
+    assert [v["variante"] for v in linha["variantes"]] == [1, 2, 3, 4]
+    assert [v["molde"] for v in linha["variantes"]] == [v.molde for v in r.variantes]
+    assert [v["nota"] for v in linha["variantes"]] == [
+        round(v.termometro.nota, 1) for v in r.variantes
+    ]
+    assert set(linha["variantes"][0]["por_medida"]) == set(th.MEDIDAS)
+
+
+def test_chop_so_aceita_1_2_ou_4_compassos(fontes: dict[str, object], tmp_path: Path) -> None:
+    c = fontes["caminhos"]
+    assert isinstance(c, dict)
+    saida = tmp_path / "runs_3"
+    res = CliRunner().invoke(
+        app, ["chop", str(c["rhodes"]), "--compassos", "3", "--saida", str(saida)]
+    )
+    assert res.exit_code != 0 and "compassos" in res.output
+    with pytest.raises(ValueError, match="compassos"):
+        pipeline.run([c["rhodes"]], saida=saida, compassos=3, separator=None)
+    assert not saida.exists()  # nada é escrito antes da validação
 
 
 def test_chop_rejeita_override_invalido(fontes: dict[str, object]) -> None:

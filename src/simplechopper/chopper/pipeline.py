@@ -117,6 +117,9 @@ def run(
     """
     cfg = load_config("chopper")
     cfg_term = load_config("termometro")
+    validos = [int(n) for n in cfg["loop"]["compassos_validos"]]
+    if compassos not in validos:
+        raise ValueError(f"o loop tem {validos} compassos, não {compassos}")
     tpc = int(cfg["loop"]["tempos_por_compasso"])
     ppc = int(cfg["loop"]["passos_por_compasso"])
     ppt = ppc // tpc

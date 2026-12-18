@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from simplechopper.arranjador.operators import check
 from simplechopper.common.config import CONFIG_DIR
 from simplechopper.common.manifest import Role
 
@@ -32,6 +33,8 @@ class Secao(BaseModel):
     energia: int = Field(ge=1, le=5)
     papeis: list[Role] = Field(min_length=1)
     tipo: str = ""
+    # sobrescreve o operador da tabela de energia para um papel nesta seção
+    operadores: dict[Role, str] = Field(default_factory=dict)
 
     @field_validator("compassos")
     @classmethod
@@ -46,6 +49,9 @@ class Secao(BaseModel):
             self.tipo = next((t for t in TIPOS if self.nome.startswith(t)), "outro")
         if self.tipo not in TIPOS:
             raise ValueError(f"tipo de seção desconhecido: {self.tipo}")
+        for papel, nome in self.operadores.items():
+            if check(nome).transicao:
+                raise ValueError(f"{self.nome}/{papel.value}: {nome} é operador de transição")
         return self
 
     def max_elementos(self, regras: Regras) -> int:

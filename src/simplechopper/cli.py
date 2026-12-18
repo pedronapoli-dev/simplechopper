@@ -114,7 +114,9 @@ def _pares(valores: list[str], opcao: str) -> dict[str, str]:
 def chop(
     fontes: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)],
     ancora: Annotated[Path | None, typer.Option(help="Fonte que define tom e BPM.")] = None,
-    compassos: Annotated[int, typer.Option(min=1, max=4, help="Tamanho do loop.")] = 2,
+    compassos: Annotated[
+        int, typer.Option(min=1, max=4, help="Tamanho do loop: 1, 2 ou 4 compassos.")
+    ] = 2,
     tom: Annotated[str | None, typer.Option(help="Sobrescreve o tom detectado da âncora.")] = None,
     bpm: Annotated[float | None, typer.Option(help="Sobrescreve o BPM detectado.")] = None,
     fonte_tom: Annotated[
@@ -130,7 +132,11 @@ def chop(
     """Fontes de áudio → 4 variantes de flip em runs/<timestamp>/."""
     from simplechopper.chopper.pipeline import Override, run
     from simplechopper.chopper.thermometer import parse_key
+    from simplechopper.common.config import load_config
 
+    validos = [int(n) for n in load_config("chopper")["loop"]["compassos_validos"]]
+    if compassos not in validos:
+        raise typer.BadParameter(f"use {validos}, não {compassos}", param_hint="--compassos")
     toms, bpms = _pares(fonte_tom, "--fonte-tom"), _pares(fonte_bpm, "--fonte-bpm")
     try:
         for t in [*toms.values(), *([tom] if tom else [])]:
@@ -220,7 +226,8 @@ def escolher(
     variante: Annotated[int, typer.Argument(min=1, max=4)],
     nota: Annotated[str | None, typer.Option(help="Comentário livre sobre a escolha.")] = None,
 ) -> None:
-    """Registra a variante escolhida em runs/choices.jsonl."""
+    """Registra a variante escolhida em runs/choices.jsonl, com a nota de TODAS as variantes
+    do run (a escolha só calibra o termômetro comparada com as que ficaram de fora)."""
     log = run.parent / "choices.jsonl"
     registro: dict[str, object] = {
         "quando": datetime.now().isoformat(timespec="seconds"),
@@ -228,10 +235,25 @@ def escolher(
         "variante": variante,
         "nota": nota,
     }
-    termometro = run / f"variante_{variante}" / "termometro.json"
-    if termometro.exists():
+    variantes = []
+    for pasta in sorted(run.glob("variante_*")):
+        termometro = pasta / "termometro.json"
+        if not termometro.exists():
+            continue
         dados = json.loads(termometro.read_text(encoding="utf-8"))
-        registro["termometro"] = {"nota": dados["nota"], "por_medida": dados["por_medida"]}
+        arranjo = pasta / "arranjo.json"
+        molde = (
+            json.loads(arranjo.read_text(encoding="utf-8")).get("molde")
+            if arranjo.exists()
+            else None
+        )
+        n = int(pasta.name.removeprefix("variante_"))
+        resumo = {"nota": dados["nota"], "por_medida": dados["por_medida"]}
+        variantes.append({"variante": n, "molde": molde, **resumo})
+        if n == variante:
+            registro["termometro"] = resumo
+    if variantes:
+        registro["variantes"] = variantes
     with log.open("a", encoding="utf-8") as f:
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     typer.echo(f"Escolha registrada em {log}.")

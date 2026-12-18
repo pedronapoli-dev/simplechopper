@@ -31,6 +31,9 @@ harmonia:
   limiar_nota_ativa: 0.5           # croma normalizado (máx. = 1) acima disto conta como nota soando
   max_notas_ativas: 4              # no máximo as N classes mais fortes por tempo
   rms_minimo_relativo: 0.1         # tempo com RMS < isto × RMS máx. da camada = camada em silêncio
+  # intervalo áspero entre duas notas do acorde vigente da âncora não conta
+  # (ex.: vocal na fundamental sobre Cmaj7, vocal na 7ª sobre G7)
+  ignorar_notas_do_acorde: true
 
 melodia:
   bonus_resposta_em_nota_do_acorde: true

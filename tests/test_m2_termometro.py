@@ -124,6 +124,38 @@ def test_harmonia_conflito_sustentado_localizado() -> None:
     assert explic == ["2ª menor entre rhodes e vocal, tempos 3–5"]
 
 
+@pytest.mark.parametrize(
+    "acorde,vocal",
+    [
+        ({0, 4, 7, 11}, {0}),  # Cmaj7, vocal na fundamental (2ª menor C–B dentro do acorde)
+        ({7, 11, 2, 5}, {5}),  # G7, vocal na 7ª (trítono B–F dentro do acorde)
+    ],
+)
+def test_harmonia_nota_do_acorde_nao_e_conflito(acorde: set[int], vocal: set[int]) -> None:
+    a = camada_sintetica("rhodes", [acorde] * 8)
+    b = camada_sintetica("vocal", [vocal] * 8)
+    assert th.harmony_score([a, b], CFG["harmonia"]) == (1.0, [])
+    sem_regra = {**CFG["harmonia"], "ignorar_notas_do_acorde": False}
+    assert th.harmony_score([a, b], sem_regra)[0] == 0.0
+
+
+def test_harmonia_nota_estranha_ao_acorde_segue_conflito() -> None:
+    a = camada_sintetica("rhodes", [{0, 4, 7}] * 8)
+    b = camada_sintetica("vocal", [{1}] * 8)  # C# sobre C maior
+    s, explic = th.harmony_score([a, b], CFG["harmonia"])
+    assert s == 0.0 and explic == ["2ª menor entre rhodes e vocal, tempos 1–8"]
+
+
+def test_harmonia_acorde_vigente_vale_entre_respostas() -> None:
+    """Âncora toca Cmaj7 no tempo 1 e silencia; o acorde continua valendo para as respostas."""
+    a = camada_sintetica("rhodes", [{0, 4, 7, 11}] + [set()] * 7)
+    b = camada_sintetica("vocal", [{0}] * 8)
+    c = camada_sintetica("baixo", [{11}] * 8)  # B contra C: as duas são notas do Cmaj7
+    d = camada_sintetica("flauta", [{1}] * 8)  # C# contra C: estranha ao acorde
+    assert th.harmony_score([a, b, c], CFG["harmonia"])[0] == 1.0
+    assert th.harmony_score([a, b, d], CFG["harmonia"])[0] < 1.0
+
+
 def test_harmonia_ignora_silencio() -> None:
     a = camada_sintetica("a", [{0}] * 4 + [set()] * 4)
     b = camada_sintetica("b", [set()] * 4 + [{1}] * 4)  # 2ª menor, mas nunca soam juntos

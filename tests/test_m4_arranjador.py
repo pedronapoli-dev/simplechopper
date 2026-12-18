@@ -185,6 +185,67 @@ def test_operadores_audio() -> None:
         ops.apply_audio("esparso", loop, SR, CO)
 
 
+def test_fatiar_midi() -> None:
+    um_por_tempo = [Nota(float(t), 1.0, 60 + t, 90) for t in range(8)]
+    fat = ops.apply_midi("fatiar", um_por_tempo, 8, CO)
+    # padrão A B A D por compasso: o tempo 3 repete o tempo 1 do mesmo compasso
+    assert [(n.inicio, n.pitch) for n in fat] == [
+        (0.0, 60), (1.0, 61), (2.0, 60), (3.0, 63), (4.0, 64), (5.0, 65), (6.0, 64), (7.0, 67)
+    ]  # fmt: skip
+    longa = ops.apply_midi("fatiar", [Nota(0.0, 4.0, 60, 90)], 4, CO)
+    assert [(n.inicio, n.duracao) for n in longa] == [(0.0, 1.0), (2.0, 1.0)]
+
+
+def test_slice_order() -> None:
+    assert ops.slice_order(8, [0, 1, 0, 3]) == [0, 1, 0, 3, 4, 5, 4, 7]
+    assert ops.slice_order(2, [0, 1, 0, 3]) == [0, 1]
+    assert ops.slice_order(4, [3, 2, 9, 0]) == [3, 2, 2, 0]  # 9 está fora: fatia original
+
+
+def test_fatiar_audio() -> None:
+    spt = 60 / BPM * SR
+    n_t = int(round(spt))
+    # cada tempo com um nível DC diferente: dá para ver qual fatia foi para onde
+    loop = np.concatenate([np.full((2, n_t), 0.1 * (k + 1), np.float32) for k in range(4)], axis=1)
+    fat = ops.apply_audio("fatiar", loop, SR, CO, spt)
+    assert fat.shape == loop.shape
+    meio = [float(fat[0, k * n_t + n_t // 2]) for k in range(4)]
+    assert meio == pytest.approx([0.1, 0.2, 0.1, 0.4])
+    with pytest.raises(ValueError):
+        ops.apply_audio("fatiar", loop, SR, CO)
+
+
+def test_secao_sobrescreve_operador() -> None:
+    secao = {"nome": "hook", "compassos": 8, "energia": 5, "papeis": ["fio_condutor"]}
+    st = Style.model_validate(
+        {"nome": "x", "secoes": [{**secao, "operadores": {"fio_condutor": "oitava_acima"}}]}
+    )
+    assert st.secoes[0].operadores == {Role.FIO_CONDUTOR: "oitava_acima"}
+    for ruim in ("corte", "nao_existe"):
+        with pytest.raises(ValidationError):
+            Style.model_validate(
+                {"nome": "x", "secoes": [{**secao, "operadores": {"fio_condutor": ruim}}]}
+            )
+
+
+def test_audio_varia_alem_de_volume_e_filtro(manifesto: Path) -> None:
+    """Partes de áudio recebem fatiar, half-time e oitava; não só mudo/volume/filtro."""
+    m, st, plano = _plano(manifesto)
+    assert validate(plano, st) == []
+    por_secao = {s.nome: s.partes for s in plano.secoes}
+    assert por_secao["verso_2"]["sample_rhodes"].operador == "fatiar"
+    assert por_secao["ponte"]["sample_rhodes"].operador == "half_time"
+    assert por_secao["verso_1"]["hats"].operador == "fatiar"  # esparso → fatiar no áudio
+    assert por_secao["hook_4"]["vox_chop"].operador == "oitava_acima"
+    usados = {
+        op.operador
+        for s in plano.secoes
+        for p, op in s.partes.items()
+        if plano.tipos[p].value == "audio"
+    }
+    assert {"fatiar", "half_time", "oitava_acima"} <= usados
+
+
 # --- Planner -----------------------------------------------------------------------------------
 
 

@@ -218,16 +218,42 @@ def _tempos(inicio: int, n: int) -> str:
     return f"tempo {inicio + 1}" if n == 1 else f"tempos {inicio + 1}–{inicio + n}"
 
 
+def chords_in_force(notas_ancora: list[set[int]]) -> list[set[int]]:
+    """Acorde vigente por tempo = notas do último tempo em que a âncora soou."""
+    acorde: set[int] = set()
+    acordes = []
+    for ns in notas_ancora:
+        acorde = ns or acorde
+        acordes.append(acorde)
+    return acordes
+
+
 def harmony_score(layers: list[Layer], cfg: dict[str, Any]) -> tuple[float, list[str]]:
-    """1 − fração de tempos em conflito SUSTENTADO (2ª menor/trítono), média entre pares."""
+    """1 − fração de tempos em conflito SUSTENTADO (2ª menor/trítono), média entre pares.
+
+    Com `ignorar_notas_do_acorde`, um intervalo áspero entre duas notas que pertencem ao acorde
+    vigente da âncora (a primeira camada) não é conflito: a 7ª maior de um Cmaj7 contra a
+    fundamental cantada, ou o trítono 3ª–7ª de um G7, são notas do acorde, não choques. É a
+    distinção entre nota do acorde e nota estranha ao acorde (Aldwell & Schachter, *Harmony and
+    Voice Leading*, cap. sobre acordes de sétima; Levine, *The Jazz Theory Book*, cap. 1–2).
+    """
     penalizados = {int(i) for i in cfg["intervalos_penalizados"]}
     minimo = int(cfg["sustentado_minimo_tempos"])
     notas = {ly.nome: active_notes(ly, cfg) for ly in layers}
+    vazio: list[set[int]] = [set() for _ in range(layers[0].n_tempos)] if layers else []
+    acordes = (
+        chords_in_force(notas[layers[0].nome])
+        if layers and cfg.get("ignorar_notas_do_acorde", False)
+        else vazio
+    )
     notas_pares, explic = [], []
     for a, b in combinations(layers, 2):
         conflito: list[int | None] = []
-        for na, nb in zip(notas[a.nome], notas[b.nome], strict=True):
-            ics = sorted({interval_class(x, y) for x in na for y in nb} & penalizados)
+        for na, nb, acorde in zip(notas[a.nome], notas[b.nome], acordes, strict=True):
+            ics = sorted(
+                {interval_class(x, y) for x in na for y in nb if not (x in acorde and y in acorde)}
+                & penalizados
+            )
             conflito.append(ics[0] if ics else None)
         sustentados = [r for r in _runs([c is not None for c in conflito]) if r[1] > minimo]
         fracao = sum(n for _, n in sustentados) / max(a.n_tempos, 1)
@@ -272,11 +298,7 @@ def melody_score(
         return base, explic
 
     ancora = layers[0]
-    acorde: set[int] = set()
-    acordes = []
-    for t in range(ancora.n_tempos):  # acorde vigente = último tempo em que a âncora soou
-        acorde = notas[ancora.nome][t] or acorde
-        acordes.append(acorde)
+    acordes = chords_in_force(notas[ancora.nome])
     fracoes = [
         len(ns & acordes[t]) / len(ns)
         for ly in melodicas

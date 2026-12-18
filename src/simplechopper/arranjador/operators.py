@@ -1,6 +1,7 @@
 """Operadores de variação — M4.
 
-Áudio e MIDI: ligar/desligar, filtro/volume, transpor (oitava), reverse, stutter, half-time.
+Áudio e MIDI: ligar/desligar, filtro/volume, fatiar e reordenar por tempo, transpor (oitava),
+reverse, stutter, half-time.
 Só MIDI: simplificar notas (fundamentais, stabs), mudar ritmo (esparso).
 Toda variação deriva do loop; nunca material solto (docs/contexto-arranjador.md,
 "Operadores" e regra 4 da fórmula).
@@ -11,6 +12,8 @@ Dois tipos:
 
 Funções puras. Filtro: Butterworth passa-baixa (scipy.signal.butter + sosfiltfilt, fase zero).
 Half-time e oitava em áudio: Rubber Band (common/transform.py).
+Fatiar: re-sequenciamento de fatias na grade, como o slice-and-rearrange da MPC/Ableton
+(Simpler "Slice"); o padrão por grupo de fatias vem de config/arranjador.yaml.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ OPERADORES: dict[str, Operador] = {
         Operador("inteiro", "loop inteiro, sem mudança", True, True),
         Operador("volume_baixo", "volume reduzido", True, True),
         Operador("filtro_grave", "filtro passa-baixa (abafado)", True, True),
+        Operador("fatiar", "fatiado por tempo e reordenado", True, True),
         Operador("esparso", "só os ataques nos tempos fortes", True, False),
         Operador("fundamentais", "só a nota mais grave de cada ataque", True, False),
         Operador("stabs", "notas curtas (stabs)", True, False),
@@ -56,6 +60,17 @@ def check(nome: str) -> Operador:
     if nome not in OPERADORES:
         raise ValueError(f"operador desconhecido: {nome}")
     return OPERADORES[nome]
+
+
+def slice_order(n_fatias: int, padrao: list[int]) -> list[int]:
+    """Fatia de origem de cada fatia de destino: o padrão vale por grupo de len(padrao) fatias,
+    com índices relativos ao início do grupo. Índice fora do loop mantém a fatia original."""
+    g = len(padrao)
+    ordem = []
+    for d in range(n_fatias):
+        origem = (d // g) * g + int(padrao[d % g])
+        ordem.append(origem if 0 <= origem < n_fatias else d)
+    return ordem
 
 
 # --- MIDI ------------------------------------------------------------------------------------
@@ -100,6 +115,19 @@ def apply_midi(nome: str, notas: list[Nota], loop_tempos: float, cfg: dict[str, 
             for n in notas
             if n.inicio * 2 < loop_tempos
         ]
+    if nome == "fatiar":
+        u = float(cfg["fatiar_unidade_tempos"])
+        ordem = slice_order(int(round(loop_tempos / u)), [int(i) for i in cfg["fatiar_padrao"]])
+        saida = []
+        for d, o in enumerate(ordem):
+            ini = o * u
+            for n in notas:
+                if ini - tol <= n.inicio < ini + u - tol:
+                    novo = d * u + max(0.0, n.inicio - ini)
+                    saida.append(
+                        replace(n, inicio=novo, duracao=min(n.duracao, (d + 1) * u - novo))
+                    )
+        return sorted(saida, key=lambda n: (n.inicio, n.pitch))
     raise ValueError(f"{nome} é operador de transição")
 
 
@@ -144,8 +172,15 @@ def transition_midi(
 # --- Áudio -----------------------------------------------------------------------------------
 
 
-def apply_audio(nome: str, audio: np.ndarray, sr: int, cfg: dict[str, Any]) -> np.ndarray:
-    """Aplica um operador de seção a um loop de áudio (canais, n); a duração não muda."""
+def apply_audio(
+    nome: str,
+    audio: np.ndarray,
+    sr: int,
+    cfg: dict[str, Any],
+    samples_por_tempo: float | None = None,
+) -> np.ndarray:
+    """Aplica um operador de seção a um loop de áudio (canais, n); a duração não muda.
+    `samples_por_tempo` é obrigatório para `fatiar`."""
     op = check(nome)
     if not op.audio or op.transicao:
         raise ValueError(f"{nome} não se aplica a um loop de áudio")
@@ -161,6 +196,23 @@ def apply_audio(nome: str, audio: np.ndarray, sr: int, cfg: dict[str, Any]) -> n
         return np.asarray(signal.sosfiltfilt(sos, a, axis=-1), dtype=np.float32)
     if nome == "oitava_acima":
         return transform.transpose(a, sr, 12)
+    if nome == "fatiar":
+        if not samples_por_tempo:
+            raise ValueError("fatiar precisa de samples_por_tempo")
+        tam = float(cfg["fatiar_unidade_tempos"]) * samples_por_tempo
+        n = a.shape[-1]
+        n_fatias = int(round(n / tam))
+        ordem = slice_order(n_fatias, [int(i) for i in cfg["fatiar_padrao"]])
+        out = np.zeros_like(a)
+        fade_ms = float(cfg["fade_ms"])
+        for d, o in enumerate(ordem):
+            da, db = int(round(d * tam)), n if d == n_fatias - 1 else int(round((d + 1) * tam))
+            oa = int(round(o * tam))
+            pedaco = a[..., oa : min(n, oa + db - da)]
+            if d != o:  # só as fatias movidas ganham fade (as demais seguem contínuas)
+                pedaco = transform.fade(pedaco, sr, fade_ms)
+            out[..., da : da + pedaco.shape[-1]] = pedaco
+        return out
     # half_time: a primeira metade do loop esticada ao dobro
     metade = a[..., : a.shape[-1] // 2]
     return transform.stretch_to_length(metade, sr, a.shape[-1])
