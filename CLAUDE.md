@@ -2,21 +2,24 @@
 
 Instruções de construção. Ler junto com `docs/contexto-arranjador.md` (o quê e por quê). Este arquivo define o **como**.
 
-## Estado atual
-- **M0 — Fundação: feito.** Estrutura, `pyproject.toml`, CLI (`doctor`, `escolher` funcionando; `chop` e `arranjar` como stubs), `common/audio_io.py`, `common/manifest.py`, fixtures sintéticas e testes de fumaça.
-- **M1 — Análise: feito.** `common/analysis.py` (Beat This! → BPM por regressão + downbeats com compasso regularizado; Essentia → tom; librosa → croma/centroide/RMS por tempo e onsets), `common/stems.py` (`CachedSeparator` + `DemucsSeparator`), cache em `.cache/<sha256>/` (`analise.json`, `stems/<modelo>/`), `config/analise.yaml`, comando `simplechopper analisar`, `common/transform.py` (`stretch_to_bpm` com duração exata em amostras, `transpose`, `slice_bars`/`bar_bounds` em compassos inteiros). Fixture `synth.drum_loop` (kick/caixa/chimbal + acorde por compasso): clicks puros não bastam para o detector de downbeat.
-- **M2 — Termômetro: feito.** `chopper/thermometer.py`: `Layer` (features por tempo já alinhados à grade da âncora), `score(layers, tom_alvo, bpm_alvo) → ThermometerResult` (nota 0–100, `por_medida`, `explicacoes` "harmonia 0,40: 2ª menor entre rhodes e vocal, tempos 3–5", `detalhes`, `dump()` → `termometro.json`), `build_layer` (áudio → Layer), `best_transposition` (−6…+6 st) e `best_tempo_factor` (×1/×2/×½). Conflito harmônico só conta se durar > `sustentado_minimo_tempos`; tempos em silêncio (RMS relativo) não contam. Novos limites em `config/termometro.yaml`.
-- **M3 — Chopper ponta a ponta: feito.** `chopper/pipeline.run` (análise com overrides por fonte → âncora → grade de cada fonte na métrica da âncora com half/double-time → candidatos → seleção pelo termômetro → 4 moldes → render), `anchor.py`, `candidates.py` (`Grid`, `Features`, `Phrase`, frases no downbeat, one-shots, `phrase_layer`), `molds.py` (`Arranjo`/`ChopSpec`/`Evento`, 4 moldes determinísticos por seed), `render.py` (loop exato em amostras, `camadas/*.wav`, `chops/NN_*.wav`, `pads.mid`, `arranjo.json`, `termometro.json`, `manifest.yaml`), `resumo.md` por run, `common/midi.write_pad_map`, `transform.stretch_to_length`/`fade`, `config/chopper.yaml`. CLI `chop` completa (`--fonte-tom/--fonte-bpm NOME=…`, `--seed`, `--no-stems`, `--saida`); `escolher` copia nota e `por_medida` para o `choices.jsonl`.
-  - Decisões: features por tempo são calculados na grade original da fonte (invariantes ao andamento) e só os chops escolhidos passam pelo Rubber Band. A transposição é por candidato: o pipeline oferece {0, `best_transposition`} e o termômetro escolhe — a detecção de tom confunde homônimos (F × Fm) e isso causava transposições ruins. A âncora entra só com a mixagem; as outras fontes entram pelos stems (ou pela mixagem com `--no-stems`). Nomes de camada = `<fonte>_<material>`.
-- **M4 — Arranjador: feito.** `arranjador/styles.py` (pydantic `Style`/`Secao`/`Regras`, tamanhos 4/8/12/16, tipo pelo nome), `features.py` (energia 0–1 = intensidade + densidade de ataques; registro; parte sem arquivo = padrão do papel), `operators.py` (registro `OPERADORES`; seção: inteiro, volume_baixo, filtro_grave, esparso/fundamentais/stabs só MIDI, oitava_acima, half_time; transição: corte, stutter, reverse — MIDI e áudio), `planner.py` (`plan` + `validate` das regras da fórmula; equivalência de papéis; hook de energia 5 completa as vagas; verso igual a hook → fio condutor do verso vira `diferenciar_verso`; transição por subida/descida/igual de energia), `render.py` (`arranjo.mid` multitrack com marcadores, `edicao_audio.md`, `plano.md`, `plano.json`, `partes/*.wav`, `preview.wav`), `common/midi.read_part`/`write_tracks`, `config/arranjador.yaml`. CLI `arranjar` completa (`--style`, `--saida`, `--no-preview`). Teste de integração Chopper → Arranjador pelo manifesto.
-  - Ajustes transversais feitos no M4: `analysis.onsets` usa limiar absoluto (`features.onset_delta`) no envelope não normalizado — sons sustentados geravam ataques falsos (também afetava "ataques complementares" do termômetro); BPM da âncora perto de inteiro é arredondado (`arredondar_bpm_tolerancia`).
-- **Auditoria pré-M5 (corrigido):** termômetro não pune intervalo áspero entre duas notas do acorde vigente da âncora (`harmonia.ignorar_notas_do_acorde`; antes, fundamental sobre Cmaj7 dava harmonia 0); operador `fatiar` (MIDI e áudio, `fatiar_padrao`), `esparso` → `fatiar` no áudio, energia 1 → `half_time` e 3 → `fatiar` no fio condutor, `operadores` por seção no style (`hook_4` com `fill: oitava_acima`); `escolher` grava nota e `por_medida` de todas as variantes do run; loop só de 1, 2 ou 4 compassos (`loop.compassos_validos`).
-- **Próximo: M5 — Escuta real (manual, pelo produtor).** Roteiro no README ("Teste manual"). Pontos a observar e calibrar via `choices.jsonl` / configs:
-  - termômetro: notas de passagem em melodias rápidas viram conflito "sustentado" no croma por tempo; tom 0 quando o Essentia erra o modo (usar `--fonte-tom`); pesos iniciais.
-  - chopper: a âncora entra só com a mixagem (bateria do sample incluída); frases escolhidas pela energia (`max_frases_por_material`).
-  - arranjador: as partes MIDI não entram no `preview.wav` (sem sintetizador); styles além do `rnb_classico`; `fatiar_padrao` e a tabela de operadores por energia.
-- Ao terminar um marco: atualizar esta seção e o roadmap do `README.md`.
-- Comandos: `uv sync` · `uv sync --extra ml` · `uv run pytest` (`-m "not ml"` para pular os modelos) · `uv run ruff check .` · `uv run mypy src`.
+## Estado
+M0–M4 feitos (roadmap no `README.md`). Trabalho restante em `docs/pendencias.md`.
+
+Comandos: `uv sync` · `uv sync --extra ml` · `uv run pytest` (`-m "not ml"` para pular os modelos) · `uv run ruff check .` · `uv run mypy src`.
+
+## Decisões de implementação
+
+Escolhas que não são óbvias pelo código e que não devem ser desfeitas sem motivo:
+
+- **Features por tempo na grade original da fonte** (invariantes ao andamento). Só os chops escolhidos passam pelo Rubber Band.
+- **Transposição por candidato:** o pipeline oferece {0, `best_transposition`} e o termômetro escolhe. A detecção de tom confunde homônimos (F × Fm), e transpor pela detecção gerava resultados ruins.
+- **Âncora só com a mixagem;** as outras fontes entram pelos stems (ou pela mixagem com `--no-stems`). Nome de camada = `<fonte>_<material>`.
+- **Onsets com limiar absoluto** (`features.onset_delta`) no envelope não normalizado: sons sustentados geravam ataques falsos.
+- **BPM da âncora perto de inteiro é arredondado** (`arredondar_bpm_tolerancia`): os chops são esticados para a grade final de qualquer jeito.
+- **Harmonia:** 2ª menor ou trítono entre duas notas do acorde vigente da âncora não é conflito (fundamental sobre Cmaj7, 7ª sobre G7). Só conta conflito com nota estranha ao acorde, e sustentado.
+- **Loop de 1, 2 ou 4 compassos:** divisores de 4, para caber inteiro nas seções de 4/8/12/16.
+- **Arranjador:** operador só-MIDI numa parte de áudio vira o `fallback_audio` (`esparso` → `fatiar`). O style pode sobrescrever o operador de um papel por seção (`operadores`).
+- **Fixtures de downbeat:** clicks puros não bastam para o detector; usar `synth.drum_loop` (kick/caixa/chimbal + acorde por compasso).
 
 ## 1. Decisões
 
@@ -59,7 +62,9 @@ Instalação de sistema: `brew install ffmpeg rubberband`.
 simplechopper/
 ├─ pyproject.toml
 ├─ CLAUDE.md                  # este arquivo (ou um resumo apontando para ele)
-├─ docs/contexto-arranjador.md
+├─ docs/
+│  ├─ contexto-arranjador.md  # o quê e por quê
+│  └─ pendencias.md           # trabalho restante
 ├─ config/
 │  ├─ termometro.yaml         # pesos e limites
 │  └─ styles/                 # templates de arranjo (R&B etc.)
@@ -146,7 +151,7 @@ Saída `termometro.json`: nota final, nota por medida e uma frase explicando cad
 
 ## 8. Marcos
 
-Cada marco só termina com os testes verdes.
+Cada marco só termina com os testes verdes. O que vem depois do M5 está em `docs/pendencias.md`.
 
 | Marco | Entrega | Critério de aceite |
 |---|---|---|
@@ -156,7 +161,6 @@ Cada marco só termina com os testes verdes.
 | **M3 — Chopper ponta a ponta** | âncora, candidatos, 4 moldes, render | `simplechopper chop` com 2–3 fontes gera 4 variantes completas |
 | **M4 — Arranjador** | features, styles (1 de R&B), operators, planner, render | `simplechopper arranjar` gera MIDI multitrack + lista de edição a partir de um manifesto |
 | **M5 — Escuta real** | Rodar com samples liberados do produtor | Critério do contexto: ≥ 1 em 4 variantes dá vontade de continuar no Ableton |
-| Depois | Ableton MCP, demucs-mlx, Garimpo | — |
 
 ## 9. Convenções para quem constrói (humano ou agente)
 

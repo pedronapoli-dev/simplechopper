@@ -184,7 +184,7 @@ claude
 
 O `CLAUDE.md` é lido automaticamente. Prompt sugerido:
 
-> Leia o CLAUDE.md e o docs/contexto-arranjador.md. Execute os marcos M1 a M4 em ordem. Só avance para o próximo marco com `pytest`, `ruff` e `mypy` verdes. Ao final de cada marco, atualize a seção "Estado atual" do CLAUDE.md e o Roadmap do README, e faça um commit.
+> Leia o CLAUDE.md e o docs/contexto-arranjador.md. Execute os marcos M1 a M4 em ordem. Só avance para o próximo marco com `pytest`, `ruff` e `mypy` verdes. Ao final de cada marco, atualize o `docs/pendencias.md` e o Roadmap do README, e faça um commit.
 
 ---
 
