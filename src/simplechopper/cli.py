@@ -3,6 +3,7 @@
 Comandos:
 - doctor   : verifica dependências de sistema e Python
 - chop     : fontes de áudio → 4 variantes de flip (M3)
+- analisar : BPM, downbeats e tom de um arquivo (opcional: stems), com cache
 - arranjar : manifesto → arranjo preliminar (M4)
 - escolher : registra a variante escolhida (calibra o termômetro)
 """
@@ -73,6 +74,30 @@ def doctor() -> None:
         typer.echo(f"\n{falhas} item(ns) obrigatório(s) faltando.")
         raise typer.Exit(code=1)
     typer.echo("\nBase pronta.")
+
+
+@app.command()
+def analisar(
+    arquivo: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    stems: Annotated[bool, typer.Option(help="Também separa os stems (Demucs).")] = False,
+) -> None:
+    """BPM, downbeats e tom de um arquivo. Resultados ficam em cache em .cache/."""
+    from simplechopper.common.analysis import analyze_file
+
+    a = analyze_file(arquivo)
+    aviso = "  (baixa confiança)" if a.tom_baixa_confianca else ""
+    typer.echo(f"{arquivo.name}: {a.duracao:.2f} s")
+    typer.echo(f"  BPM        {a.bpm:.2f}")
+    typer.echo(f"  Tom        {a.tom} (confiança {a.tom_confianca:.2f}){aviso}")
+    typer.echo(f"  Beats      {len(a.beats)}")
+    typer.echo(
+        f"  Downbeats  {len(a.downbeats)}: " + ", ".join(f"{d:.2f}" for d in a.downbeats[:8])
+    )
+    if stems:
+        from simplechopper.common.stems import DemucsSeparator
+
+        for nome, caminho in DemucsSeparator().separate(arquivo).items():
+            typer.echo(f"  stem {nome:<7} {caminho}")
 
 
 @app.command()

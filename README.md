@@ -87,9 +87,12 @@ uv run mypy src          # tipos
 
 ## Uso
 
-> `chop` e `arranjar` são implementados nos marcos M3 e M4. Hoje já funcionam `doctor`, `escolher` e a validação do manifesto em `arranjar`.
+> `chop` e `arranjar` são implementados nos marcos M3 e M4. Hoje já funcionam `doctor`, `analisar`, `escolher` e a validação do manifesto em `arranjar`.
 
 ```bash
+# Análise de uma fonte: BPM, downbeats, tom (e stems com --stems). Fica em cache em .cache/
+uv run simplechopper analisar fontes/rhodes.wav --stems
+
 # Chopper: fontes → 4 variantes em runs/<timestamp>/
 uv run simplechopper chop fontes/rhodes.wav fontes/vocal.wav --ancora fontes/rhodes.wav --compassos 2
 
@@ -132,7 +135,7 @@ simplechopper/
 ## Roadmap
 
 - [x] **M0 — Fundação**: estrutura, CLI, `audio_io`, manifesto, fixtures sintéticas, testes
-- [ ] **M1 — Análise**: BPM, downbeats, tom, croma; stems com cache
+- [x] **M1 — Análise**: BPM, downbeats, tom, croma; stems com cache
 - [ ] **M2 — Termômetro**: 6 medidas, nota 0–100 com detalhamento
 - [ ] **M3 — Chopper ponta a ponta**: âncora, candidatos, 4 moldes, render
 - [ ] **M4 — Arranjador**: features, style de R&B, operadores, planner, render

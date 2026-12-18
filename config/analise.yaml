@@ -1,0 +1,26 @@
+# Análise de áudio (M1). Ver CLAUDE.md, seções 2 e 8.
+
+beats:
+  # Beat This! (CPJKU, ISMIR 2024): https://github.com/CPJKU/beat_this
+  checkpoint: final0          # modelo treinado em todos os dados menos GTZAN
+  device: cpu                 # cpu | mps | auto
+  dbn: false                  # pós-processamento DBN do madmom (exige madmom)
+  # Em loops o modelo marca um beat/downbeat no último instante (o "próximo" compasso).
+  # Eventos a menos disto do fim do áudio são descartados.
+  margem_final_s: 0.05
+  # Força compasso constante (downbeat a cada N beats, N e fase pela moda).
+  regularizar_compasso: true
+
+tom:
+  # Essentia KeyExtractor: https://essentia.upf.edu/reference/std_KeyExtractor.html
+  perfil: bgate               # perfil padrão do Essentia
+  confianca_minima: 0.5       # abaixo disso o tom é marcado como baixa confiança
+
+features:
+  hop_length: 512             # hop dos features do librosa (croma, centroide, RMS)
+
+stems:
+  # Demucs v4: https://github.com/adefossez/demucs
+  modelo: htdemucs
+  device: auto                # auto → mps se disponível, senão cpu
+  shifts: 1                   # >1 melhora um pouco o SDR e custa tempo proporcional

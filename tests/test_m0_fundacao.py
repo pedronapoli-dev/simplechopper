@@ -21,7 +21,7 @@ runner = CliRunner()
 def test_cli_help() -> None:
     r = runner.invoke(app, ["--help"])
     assert r.exit_code == 0
-    for cmd in ("doctor", "chop", "arranjar", "escolher"):
+    for cmd in ("doctor", "analisar", "chop", "arranjar", "escolher"):
         assert cmd in r.output
 
 
