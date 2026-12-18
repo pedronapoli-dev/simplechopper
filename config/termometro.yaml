@@ -1,0 +1,36 @@
+# Termômetro de compatibilidade — valores INICIAIS.
+# Calibrar com o log de escolhas (runs/choices.jsonl). Ver CLAUDE.md, seção 6.
+
+pesos:
+  tom: 0.20
+  transposicao: 0.10
+  andamento: 0.10
+  harmonia: 0.30
+  melodia: 0.15
+  ritmo_registro: 0.15
+
+tom:
+  mesmo_tom: 1.0
+  relativo: 0.8
+  uma_quinta: 0.6
+  outro: 0.0
+
+transposicao:
+  # nota cai linearmente de 1.0 (0 semitons) até 0.0 neste limite
+  limite_semitons: 5
+
+andamento:
+  # nota cai linearmente de 1.0 (sem esticar) até 0.0 neste desvio
+  limite_desvio: 0.20
+  testar_half_double: true
+
+harmonia:
+  intervalos_penalizados: [1, 6]   # 2ª menor e trítono, em semitons
+  sustentado_minimo_tempos: 1      # conflitos mais curtos são tempero, não erro
+
+melodia:
+  bonus_resposta_em_nota_do_acorde: true
+
+ritmo_registro:
+  bonus_ataques_complementares: true
+  separacao_minima_centroide_hz: 400

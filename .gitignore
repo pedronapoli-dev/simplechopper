@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Saídas e cache do simplechopper
+runs/
+.cache/
+
+# Material de áudio: nunca vai para o repositório
+fontes/*
+!fontes/LEIA-ME.md
+*.wav
+*.mp3
+*.aif
+*.aiff
+*.flac
+*.m4a
+
+# Sistema / editores
+.DS_Store
+.idea/
+.vscode/

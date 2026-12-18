@@ -1,0 +1,49 @@
+# Style: R&B clássico
+# Referência estrutural: Intro – Verso – Hook – Verso – Hook – Ponte – Hook – Hook – Outro
+# (HipHopMakers, "Understanding Song Structure & Arrangements").
+# Energia de 1 a 5. Papéis = elementos instrumentais ativos (a voz do artista é o lead).
+
+nome: rnb_classico
+regras:
+  max_elementos_verso: 3
+  max_elementos_hook: 4
+  sinal_de_transicao_no_ultimo_compasso: true
+  fio_condutor_em_todas_as_secoes: true
+
+secoes:
+  - nome: intro
+    compassos: 8
+    energia: 2
+    papeis: [fio_condutor, pad]
+  - nome: verso_1
+    compassos: 16
+    energia: 2
+    papeis: [fio_condutor, fundacao, ritmo]
+  - nome: hook_1
+    compassos: 8
+    energia: 5
+    papeis: [fio_condutor, fundacao, ritmo, fill]
+  - nome: verso_2
+    compassos: 16
+    energia: 3
+    papeis: [fio_condutor, fundacao, ritmo]
+  - nome: hook_2
+    compassos: 8
+    energia: 5
+    papeis: [fio_condutor, fundacao, ritmo, fill]
+  - nome: ponte
+    compassos: 8
+    energia: 1
+    papeis: [fio_condutor, pad]
+  - nome: hook_3
+    compassos: 8
+    energia: 5
+    papeis: [fio_condutor, fundacao, ritmo, fill]
+  - nome: hook_4
+    compassos: 8
+    energia: 5
+    papeis: [fio_condutor, fundacao, ritmo, fill]
+  - nome: outro
+    compassos: 8
+    energia: 2
+    papeis: [fio_condutor]
