@@ -4,7 +4,10 @@ Instruções de construção. Ler junto com `docs/contexto-arranjador.md` (o qu�
 
 ## Estado atual
 - **M0 — Fundação: feito.** Estrutura, `pyproject.toml`, CLI (`doctor`, `escolher` funcionando; `chop` e `arranjar` como stubs), `common/audio_io.py`, `common/manifest.py`, fixtures sintéticas e testes de fumaça.
-- **M1 — Análise: feito.** `common/analysis.py` (Beat This! → BPM por regressão + downbeats com compasso regularizado; Essentia → tom; librosa → croma/centroide/RMS por tempo e onsets), `common/stems.py` (`CachedSeparator` + `DemucsSeparator`), cache em `.cache/<sha256>/` (`analise.json`, `stems/<modelo>/`), `config/analise.yaml`, comando `simplechopper analisar`. Fixture `synth.drum_loop` (kick/caixa/chimbal + acorde por compasso): clicks puros não bastam para o detector de downbeat.
+- **M1 — Análise: feito.** `common/analysis.py` (Beat This! → BPM por regressão + downbeats com compasso regularizado; Essentia → tom; librosa → croma/centroide/RMS por tempo e onsets), `common/stems.py` (`CachedSeparator` + `DemucsSeparator`), cache em `.cache/<sha256>/` (`analise.json`, `stems/<modelo>/`), `config/analise.yaml`, comando `simplechopper analisar`, `common/transform.py` (`stretch_to_bpm` com duração exata em amostras, `transpose`, `slice_bars`/`bar_bounds` em compassos inteiros). Fixture `synth.drum_loop` (kick/caixa/chimbal + acorde por compasso): clicks puros não bastam para o detector de downbeat.
+- **Pendências transferidas do M1:**
+  - M2: custo de andamento usa `transform.stretch_ratio` e testa ×2/÷2 (half/double-time) ficando com o menor desvio.
+  - M3: override de tom/BPM **por fonte** (o contexto pede; a CLI hoje só tem o da âncora); âncora padrão = primeira fonte ou a de maior `tom_confianca` ("mais harmônica"); fontes curtas demais (< 2 beats) fazem `detect_beats` levantar `ValueError` — tratar no pipeline (usar o BPM da âncora).
 - **Próximo: M2 — Termômetro.** Implementar `chopper/thermometer.py` usando `config/termometro.yaml` e os features por tempo de `analysis.py`.
 - Ao terminar um marco: atualizar esta seção e o roadmap do `README.md`.
 - Comandos: `uv sync` · `uv sync --extra ml` · `uv run pytest` (`-m "not ml"` para pular os modelos) · `uv run ruff check .` · `uv run mypy src`.
