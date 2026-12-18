@@ -136,7 +136,7 @@ simplechopper/
 
 - [x] **M0 — Fundação**: estrutura, CLI, `audio_io`, manifesto, fixtures sintéticas, testes
 - [x] **M1 — Análise**: BPM, downbeats, tom, croma; stems com cache
-- [ ] **M2 — Termômetro**: 6 medidas, nota 0–100 com detalhamento
+- [x] **M2 — Termômetro**: 6 medidas, nota 0–100 com detalhamento
 - [ ] **M3 — Chopper ponta a ponta**: âncora, candidatos, 4 moldes, render
 - [ ] **M4 — Arranjador**: features, style de R&B, operadores, planner, render
 - [ ] **M5 — Escuta real**: rodar com samples liberados; ≥ 1 em 4 variantes dá vontade de continuar no Ableton

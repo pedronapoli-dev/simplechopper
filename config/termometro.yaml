@@ -14,6 +14,7 @@ tom:
   relativo: 0.8
   uma_quinta: 0.6
   outro: 0.0
+  desconhecido: 0.5        # fonte sem tom detectado (ex.: percussão): nem bônus nem punição
 
 transposicao:
   # nota cai linearmente de 1.0 (0 semitons) até 0.0 neste limite
@@ -25,12 +26,19 @@ andamento:
   testar_half_double: true
 
 harmonia:
-  intervalos_penalizados: [1, 6]   # 2ª menor e trítono, em semitons
-  sustentado_minimo_tempos: 1      # conflitos mais curtos são tempero, não erro
+  intervalos_penalizados: [1, 6]   # 2ª menor e trítono, em semitons (classe de intervalo)
+  sustentado_minimo_tempos: 1      # conflito precisa durar MAIS que isto; mais curto é tempero
+  limiar_nota_ativa: 0.5           # croma normalizado (máx. = 1) acima disto conta como nota soando
+  max_notas_ativas: 4              # no máximo as N classes mais fortes por tempo
+  rms_minimo_relativo: 0.1         # tempo com RMS < isto × RMS máx. da camada = camada em silêncio
 
 melodia:
   bonus_resposta_em_nota_do_acorde: true
+  peso_bonus: 0.3                  # nota = (1 - peso) × separação de registro + peso × respostas no acorde
+  limiar_registro_oitavas: 0.5     # centroides a menos disto (em oitavas) = mesmo registro
 
 ritmo_registro:
   bonus_ataques_complementares: true
   separacao_minima_centroide_hz: 400
+  peso_ataques: 0.5                # nota = peso × complementaridade + (1 - peso) × separação de centroide
+  passos_por_tempo: 4              # grade de semicolcheias para comparar ataques
