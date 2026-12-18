@@ -1,0 +1,34 @@
+# Chopper (M3). Ver CLAUDE.md, seções 4–6, e docs/contexto-arranjador.md (Módulo 2).
+
+loop:
+  passos_por_compasso: 16     # grade de semicolcheias em 4/4
+  tempos_por_compasso: 4      # o protótipo assume 4/4
+  max_camadas: 3
+
+candidatos:
+  tamanhos_compassos: [1, 2]  # frases de 1–2 compassos, sempre começando no downbeat
+  max_frases_por_material: 8  # as N frases de maior energia de cada material
+  fracao_ativa_minima: 0.5    # frase precisa soar em pelo menos esta fração dos tempos
+  rms_minimo_relativo: 0.1    # tempo com RMS < isto × RMS máx. do material = silêncio
+  max_oneshots: 16
+  oneshot_max_tempos: 1       # um one-shot dura no máximo isto (até o próximo ataque)
+
+selecao:
+  # a terceira camada só entra se a nota cair no máximo isto (pontos de 0–100)
+  tolerancia_terceira_camada: 5
+
+render:
+  pico_maximo: 0.89           # ≈ −1 dBFS; normaliza o loop só se passar disso
+  fade_ms: 3                  # fade nas pontas de cada chop
+
+# stem → papel no manifesto (common/manifest.py, Role). A âncora é sempre o fio condutor.
+papeis:
+  ancora: fio_condutor
+  vocals: fill
+  other: pad
+  drums: ritmo
+  bass: fundacao
+  mix: textura
+
+# materiais tratados como melódicos pelo termômetro
+melodicos: [vocals, other, mix]

@@ -90,3 +90,31 @@ def slice_bars(
     a, b = int(round(inicio * sr)), int(round(fim * sr))
     trecho = np.asarray(audio[..., a:b], dtype=np.float32)
     return np.asarray(librosa.util.fix_length(trecho, size=b - a, axis=-1), np.float32)
+
+
+def stretch_to_length(audio: np.ndarray, sr: int, n_amostras: int) -> np.ndarray:
+    """Estica `audio` para exatamente `n_amostras` sem mudar a altura (Rubber Band).
+
+    Usado nos chops: cada trecho da fonte vira um número inteiro de passos na grade da âncora,
+    absorvendo também pequenas variações de andamento da fonte.
+    """
+    if n_amostras <= 0:
+        raise ValueError("n_amostras precisa ser positivo")
+    n = audio.shape[-1]
+    if n == 0:
+        return np.zeros((*audio.shape[:-1], n_amostras), dtype=np.float32)
+    if abs(n - n_amostras) > 1:
+        y = pyrb.time_stretch(_rb(audio), sr, rate=n / n_amostras)
+        audio = _back(y, np.ndim(audio))
+    return np.asarray(librosa.util.fix_length(audio, size=n_amostras, axis=-1), np.float32)
+
+
+def fade(audio: np.ndarray, sr: int, ms: float) -> np.ndarray:
+    """Fade linear de `ms` milissegundos nas duas pontas (evita clique nos cortes)."""
+    out = np.asarray(audio, dtype=np.float32).copy()
+    n = min(int(sr * ms / 1000), out.shape[-1] // 2)
+    if n > 0:
+        rampa = np.linspace(0.0, 1.0, n, dtype=np.float32)
+        out[..., :n] *= rampa
+        out[..., -n:] *= rampa[::-1]
+    return out

@@ -2,7 +2,7 @@
 
 Comandos:
 - doctor   : verifica dependências de sistema e Python
-- chop     : fontes de áudio → 4 variantes de flip (M3)
+- chop     : fontes de áudio → 4 variantes de flip
 - analisar : BPM, downbeats e tom de um arquivo (opcional: stems), com cache
 - arranjar : manifesto → arranjo preliminar (M4)
 - escolher : registra a variante escolhida (calibra o termômetro)
@@ -100,19 +100,72 @@ def analisar(
             typer.echo(f"  stem {nome:<7} {caminho}")
 
 
+def _pares(valores: list[str], opcao: str) -> dict[str, str]:
+    saida = {}
+    for v in valores:
+        nome, sep, valor = v.partition("=")
+        if not sep or not nome or not valor:
+            raise typer.BadParameter("use NOME=VALOR (ex.: rhodes.wav=Fm)", param_hint=opcao)
+        saida[nome] = valor
+    return saida
+
+
 @app.command()
 def chop(
     fontes: Annotated[list[Path], typer.Argument(exists=True, dir_okay=False)],
     ancora: Annotated[Path | None, typer.Option(help="Fonte que define tom e BPM.")] = None,
-    compassos: Annotated[int, typer.Option(min=1, max=4)] = 2,
+    compassos: Annotated[int, typer.Option(min=1, max=4, help="Tamanho do loop.")] = 2,
     tom: Annotated[str | None, typer.Option(help="Sobrescreve o tom detectado da âncora.")] = None,
     bpm: Annotated[float | None, typer.Option(help="Sobrescreve o BPM detectado.")] = None,
+    fonte_tom: Annotated[
+        list[str], typer.Option(help="Tom manual por fonte: NOME=Fm (repetível).")
+    ] = [],  # noqa: B006
+    fonte_bpm: Annotated[
+        list[str], typer.Option(help="BPM manual por fonte: NOME=90 (repetível).")
+    ] = [],  # noqa: B006
+    seed: Annotated[int, typer.Option(help="Mesma seed → mesmas variantes.")] = 0,
+    stems: Annotated[bool, typer.Option(help="Separar stems das outras fontes (Demucs).")] = True,
+    saida: Annotated[Path, typer.Option(help="Pasta das execuções.")] = Path("runs"),
 ) -> None:
-    """Fontes de áudio → 4 variantes de flip. (Implementação: M3)"""
-    typer.echo(
-        f"{len(fontes)} fonte(s) recebida(s). Pipeline do Chopper ainda não implementado (M3)."
-    )
-    raise typer.Exit(code=2)
+    """Fontes de áudio → 4 variantes de flip em runs/<timestamp>/."""
+    from simplechopper.chopper.pipeline import Override, run
+    from simplechopper.chopper.thermometer import parse_key
+
+    toms, bpms = _pares(fonte_tom, "--fonte-tom"), _pares(fonte_bpm, "--fonte-bpm")
+    try:
+        for t in [*toms.values(), *([tom] if tom else [])]:
+            parse_key(t)
+        overrides = {
+            n: Override(tom=toms.get(n), bpm=float(bpms[n]) if n in bpms else None)
+            for n in {*toms, *bpms}
+        }
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    separator = None
+    if stems:
+        from simplechopper.common.stems import DemucsSeparator
+
+        separator = DemucsSeparator()
+    try:
+        r = run(
+            fontes,
+            saida=saida,
+            ancora=ancora,
+            compassos=compassos,
+            overrides=overrides,
+            override_ancora=Override(tom=tom, bpm=bpm) if (tom or bpm) else None,
+            seed=seed,
+            separator=separator,
+        )
+    except ValueError as e:
+        typer.echo(f"Erro: {e}")
+        raise typer.Exit(code=1) from e
+    typer.echo(f"Âncora: {r.ancora} · {r.tom} · {r.bpm:.1f} BPM")
+    for i, v in enumerate(r.variantes, start=1):
+        typer.echo(f"  variante_{i}  {v.molde:<18} nota {v.termometro.nota:5.1f}")
+    for a in r.avisos:
+        typer.echo(f"  aviso: {a}")
+    typer.echo(f"Saída: {r.pasta}  (resumo em {r.pasta / 'resumo.md'})")
 
 
 @app.command()
@@ -139,12 +192,16 @@ def escolher(
 ) -> None:
     """Registra a variante escolhida em runs/choices.jsonl."""
     log = run.parent / "choices.jsonl"
-    registro = {
+    registro: dict[str, object] = {
         "quando": datetime.now().isoformat(timespec="seconds"),
         "run": run.name,
         "variante": variante,
         "nota": nota,
     }
+    termometro = run / f"variante_{variante}" / "termometro.json"
+    if termometro.exists():
+        dados = json.loads(termometro.read_text(encoding="utf-8"))
+        registro["termometro"] = {"nota": dados["nota"], "por_medida": dados["por_medida"]}
     with log.open("a", encoding="utf-8") as f:
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     typer.echo(f"Escolha registrada em {log}.")

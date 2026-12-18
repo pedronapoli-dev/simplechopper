@@ -87,7 +87,7 @@ uv run mypy src          # tipos
 
 ## Uso
 
-> `chop` e `arranjar` são implementados nos marcos M3 e M4. Hoje já funcionam `doctor`, `analisar`, `escolher` e a validação do manifesto em `arranjar`.
+> `arranjar` é implementado no M4 (hoje só valida o manifesto). `doctor`, `analisar`, `chop` e `escolher` já funcionam.
 
 ```bash
 # Análise de uma fonte: BPM, downbeats, tom (e stems com --stems). Fica em cache em .cache/
@@ -96,8 +96,15 @@ uv run simplechopper analisar fontes/rhodes.wav --stems
 # Chopper: fontes → 4 variantes em runs/<timestamp>/
 uv run simplechopper chop fontes/rhodes.wav fontes/vocal.wav --ancora fontes/rhodes.wav --compassos 2
 
-# Se a fonte informar tom e BPM, eles substituem a detecção
+# Se a fonte informar tom e BPM, eles substituem a detecção (--tom/--bpm valem para a âncora)
 uv run simplechopper chop fontes/*.wav --tom Fm --bpm 82
+uv run simplechopper chop fontes/*.wav --fonte-tom vocal.wav=Fm --fonte-bpm vocal.wav=90
+
+# Sem separar stems (mais rápido; usa a mixagem de cada fonte) e com outra seed
+uv run simplechopper chop fontes/*.wav --no-stems --seed 3
+
+# Cada run tem runs/<timestamp>/resumo.md com as notas e explicações das 4 variantes.
+# Cada variante: loop.wav, camadas/*.wav, chops/*.wav, pads.mid, termometro.json, manifest.yaml
 
 # Registrar a variante que você escolheu (calibra o termômetro)
 uv run simplechopper escolher runs/<timestamp> 2 --nota "pergunta e resposta ficou boa"
@@ -137,7 +144,7 @@ simplechopper/
 - [x] **M0 — Fundação**: estrutura, CLI, `audio_io`, manifesto, fixtures sintéticas, testes
 - [x] **M1 — Análise**: BPM, downbeats, tom, croma; stems com cache
 - [x] **M2 — Termômetro**: 6 medidas, nota 0–100 com detalhamento
-- [ ] **M3 — Chopper ponta a ponta**: âncora, candidatos, 4 moldes, render
+- [x] **M3 — Chopper ponta a ponta**: âncora, candidatos, 4 moldes, render
 - [ ] **M4 — Arranjador**: features, style de R&B, operadores, planner, render
 - [ ] **M5 — Escuta real**: rodar com samples liberados; ≥ 1 em 4 variantes dá vontade de continuar no Ableton
 - [ ] Depois: Ableton MCP, demucs-mlx, integração com o Garimpo

@@ -15,6 +15,7 @@ O único estado é o cache de modelos carregados em memória e o cache em disco 
 from __future__ import annotations
 
 import json
+import warnings
 from dataclasses import asdict, dataclass, field
 from functools import cache
 from pathlib import Path
@@ -172,7 +173,11 @@ def chroma_por_tempo(
 ) -> np.ndarray:
     """Croma (12, n_beats), C=0 … B=11, via `librosa.feature.chroma_cqt` sincronizado por tempo."""
     hop = _hop(hop_length)
-    croma = librosa.feature.chroma_cqt(y=to_mono(audio), sr=sr, hop_length=hop)
+    with warnings.catch_warnings():
+        # Em áudio muito curto (one-shots) as oitavas graves do CQT avisam que a janela é
+        # maior que o sinal; o croma continua válido nas oitavas que cabem.
+        warnings.filterwarnings("ignore", message="n_fft=.*is too large", category=UserWarning)
+        croma = librosa.feature.chroma_cqt(y=to_mono(audio), sr=sr, hop_length=hop)
     return _sync_por_tempo(croma, beats, sr, hop)
 
 

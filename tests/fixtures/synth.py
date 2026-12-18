@@ -112,3 +112,28 @@ def drum_loop(
         out += 1.5 * progression(acordes, bpm, compassos, sr)[0, :n]
     mono = out.astype(np.float32)
     return np.stack([mono, mono])
+
+
+def melody(
+    notas_midi: list[int],
+    bpm: float,
+    compassos: int,
+    sr: int = SR,
+    notas_por_tempo: int = 1,
+    amp: float = 0.3,
+) -> np.ndarray:
+    """Linha melódica: uma nota (senoide + 2º harmônico, decaimento) por subdivisão, em ciclo.
+    Retorna (2, n)."""
+    seg_nota = 60.0 / bpm / notas_por_tempo
+    total = compassos * 4 * notas_por_tempo
+    n = int(round(compassos * 4 * 60.0 / bpm * sr))
+    out = np.zeros(n, dtype=np.float64)
+    for k in range(total):
+        inicio = int(round(k * seg_nota * sr))
+        m = min(int(round(seg_nota * sr)), n - inicio)
+        f = midi_to_hz(notas_midi[k % len(notas_midi)])
+        out[inicio : inicio + m] += amp * (
+            _decaimento(m, f, 6, sr) + 0.3 * _decaimento(m, 2 * f, 9, sr)
+        )
+    mono = out.astype(np.float32)
+    return np.stack([mono, mono])
